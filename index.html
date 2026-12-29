@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIN Checker | FileSure</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f4f7fb;
+      padding: 20px;
+    }
+    .card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 520px;
+      padding: 32px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; color: #1e293b; }
+    p.subtitle { margin: 0 0 22px; color: #64748b; font-size: 14px; }
+    .input-group { display: flex; gap: 10px; }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    input:focus { outline: none; border-color: #2563eb; }
+    button {
+      padding: 12px 20px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    .sample {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .sample span {
+      color: #2563eb;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .result {
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 10px;
+      display: none;
+    }
+    .result.valid { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .result.invalid { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .result h3 { margin: 0 0 12px; font-size: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .item {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #d1fae5;
+    }
+    .item small { display: block; color: #64748b; font-size: 11px; margin-bottom: 2px; }
+    .item strong { color: #0f172a; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>CIN Checker</h1>
+    <p class="subtitle">Validate and decode any 21-character Indian Corporate Identification Number.</p>
+
+    <div class="input-group">
+      <input type="text" id="cinInput" placeholder="e.g. L17110MH1973PLC019786" maxlength="21" />
+      <button onclick="checkCIN()">Check</button>
+    </div>
+
+    <div class="sample">
+      Try sample: <span onclick="useSample('L17110MH1973PLC019786')">L17110MH1973PLC019786</span> |
+      <span onclick="useSample('U72900KA2020PTC134567')">U72900KA2020PTC134567</span>
+    </div>
+
+    <div id="resultBox" class="result"></div>
+  </div>
+
+  <script>
+    const STATE_CODES = {
+      AN: "Andaman & Nicobar", AP: "Andhra Pradesh", AR: "Arunachal Pradesh", AS: "Assam",
+      BR: "Bihar", CH: "Chandigarh", CT: "Chhattisgarh", DL: "Delhi", DN: "Dadra & Nagar Haveli",
+      GA: "Goa", GJ: "Gujarat", HP: "Himachal Pradesh", HR: "Haryana", JH: "Jharkhand",
+      JK: "Jammu & Kashmir", KA: "Karnataka", KL: "Kerala", LD: "Lakshadweep",
+      MH: "Maharashtra", ML: "Meghalaya", MN: "Manipur", MP: "Madhya Pradesh",
+      MZ: "Mizoram", NL: "Nagaland", OR: "Odisha", PB: "Punjab", PY: "Puducherry",
+      RJ: "Rajasthan", SK: "Sikkim", TN: "Tamil Nadu", TR: "Tripura", TS: "Telangana",
+      UK: "Uttarakhand", UP: "Uttar Pradesh", WB: "West Bengal"
+    };
+
+    const COMPANY_TYPES = {
+      PTC: "Private Limited Company",
+      PLC: "Public Limited Company",
+      FTC: "Foreign Company",
+      GOI: "Government of India Company",
+      SGC: "State Government Company",
+      NPL: "Section 8 (Non-Profit)",
+      OPC: "One Person Company",
+      ULL: "Unlimited Liability Company"
+    };
+
+    function useSample(code) {
+      document.getElementById("cinInput").value = code;
+      checkCIN();
+    }
+
+    function checkCIN() {
+      const input = document.getElementById("cinInput").value.trim().toUpperCase();
+      const resultBox = document.getElementById("resultBox");
+
+      if (input.length !== 21) {
+        resultBox.className = "result invalid";
+        resultBox.style.display = "block";
+        resultBox.innerHTML = `<h3>Invalid CIN</h3><p>A valid CIN must be exactly <strong>21 characters</strong> long (you entered ${input.length}).</p>`;
+        return;
+      }
+
+      const cinRegex = /^([LU])(\d{5})([A-Z]{2})(\d{4})([A-Z]{3})(\d{6})$/;
+      const match = input.match(cinRegex);
+
+      if (!match) {
+        resultBox.className = "result invalid";
+        resultBox.style.display = "block";
+        resultBox.innerHTML = `<h3>Invalid CIN Format</h3><p>Expected format: <code>L/U + 5 digits + 2-letter State + 4-digit Year + 3-letter Type + 6 digits</code>.</p>`;
+        return;
+      }
+
+      const [, listing, industryCode, stateCode, year, typeCode, regNo] = match;
+      const currentYear = new Date().getFullYear();
+
+      if (parseInt(year) < 1850 || parseInt(year) > currentYear) {
+        resultBox.className = "result invalid";
+        resultBox.style.display = "block";
+        resultBox.innerHTML = `<h3>Invalid Incorporation Year</h3><p>Year <strong>${year}</strong> is not valid (must be between 1850 and ${currentYear}).</p>`;
+        return;
+      }
+
+      const listingText = listing === "L" ? "Listed (L)" : "Unlisted (U)";
+      const stateName = STATE_CODES[stateCode] ? `${STATE_CODES[stateCode]} (${stateCode})` : `Unknown (${stateCode})`;
+      const companyType = COMPANY_TYPES[typeCode] ? `${COMPANY_TYPES[typeCode]} (${typeCode})` : typeCode;
+
+      resultBox.className = "result valid";
+      resultBox.style.display = "block";
+      resultBox.innerHTML = `
+        <h3>Valid CIN Format</h3>
+        <div class="grid">
+          <div class="item"><small>Listing Status</small><strong>${listingText}</strong></div>
+          <div class="item"><small>Industry Code (NIC)</small><strong>${industryCode}</strong></div>
+          <div class="item"><small>State</small><strong>${stateName}</strong></div>
+          <div class="item"><small>Incorporation Year</small><strong>${year}</strong></div>
+          <div class="item"><small>Company Type</small><strong>${companyType}</strong></div>
+          <div class="item"><small>Registration No.</small><strong>${regNo}</strong></div>
+        </div>
+      `;
+    }
+
+    document.getElementById("cinInput").addEventListener("keypress", function (e) {
+      if (e.key === "Enter") checkCIN();
+    });
+  </script>
+</body>
+</html>
